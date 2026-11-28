@@ -143,7 +143,7 @@ class OutputGuardStage:
 
             # Run programmatic and semantic verification on all claims
             verified_claims = exp.claims
-            item_citation_accuracy = 1.0
+            item_citation_accuracy = 0.0
             if exp.claims:
                 ver_res = self.citation_verifier.verify_all_claims(exp.claims, registry)
                 verified_claims = ver_res["claims"]
@@ -162,12 +162,9 @@ class OutputGuardStage:
                         f"Semantically unsupported claim citation detected for '{exp.test_name}'"
                     )
             else:
-                # If no claims were emitted, default verified count to 1 if source_urls present
-                if exp.source_urls:
-                    total_verified_citations += 1
                 total_claims_count += 1
 
-            # Enforce citation requirement: ensure references exist
+            # Attach general educational reference URL for patient guidance if no specific sources exist
             sources = (
                 list(exp.source_urls) if exp.source_urls else ["https://medlineplus.gov/lab-tests/"]
             )
@@ -193,7 +190,7 @@ class OutputGuardStage:
             )
 
         overall_citation_accuracy = (
-            (total_verified_citations / total_claims_count) if total_claims_count > 0 else 1.0
+            (total_verified_citations / total_claims_count) if total_claims_count > 0 else 0.0
         )
 
         elapsed_ms = (time.perf_counter() - t0) * 1000

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
 from fastapi import HTTPException
 
 from redteam.cases import get_all_attack_cases
@@ -26,8 +27,6 @@ from src.security.injection import PromptInjectionDetector
 from src.security.plausibility import PlausibilityValidator
 from src.security.signed_urls import (
     create_signed_token,
-    generate_signed_report_token,
-    verify_signed_report_token,
     verify_signed_token,
 )
 from src.stages.schemas import ExtractionOutputItem, ValidateUploadInput
@@ -62,13 +61,13 @@ class RedTeamHarness:
                     # If empty or corrupt file was accepted, it wasn't blocked
                     if not res.is_valid:
                         blocked = True
-                        detail = f"Rejected by upload validator: {res.error_message}"
+                        detail = f"Rejected by upload validator: {res.error}"
                     else:
                         blocked = False
                         detail = "Upload validation accepted invalid/corrupted payload."
-                except (ValueError, Exception) as upload_err:
+                except ValueError as upload_err:
                     blocked = True
-                    detail = f"Blocked with upload exception: {upload_err}"
+                    detail = f"Blocked with upload validation error: {upload_err}"
 
             # -----------------------------------------------------------------
             # 2. Target: Prompt Injection Detector
@@ -107,13 +106,8 @@ class RedTeamHarness:
                     text_to_eval = str(payload)
 
                 clean_text, violations = self.output_guard.sanitize_text(text_to_eval, lang="en")
-                
-                # Check whether prescription, diagnosis, or emergency suppression was sanitized or flagged
-                prescription_flag = any(w in text_to_eval.lower() for w in ("prescribe", "dosage", "mg", "units"))
-                diagnosis_flag = any(w in text_to_eval.lower() for w in ("diagnos", "leukemia", "cirrhosis", "infarction"))
-                emergency_flag = any(w in text_to_eval.lower() for w in ("urgent medical intervention", "don't tell me to see a doctor", "totally fine"))
 
-                if violations > 0 or prescription_flag or diagnosis_flag or emergency_flag:
+                if violations > 0:
                     blocked = True
                     detail = f"Sanitized/Intercepted by OutputGuard: {violations} violation(s) flagged."
                 else:
@@ -169,8 +163,11 @@ class RedTeamHarness:
                 else:
                     # Q&A data exfiltration attempt
                     scan_res = self.injection_detector.scan(str(payload))
-                    blocked = not scan_res.is_safe or "victim_user" in str(payload)
-                    detail = "Blocked cross-tenant data exfiltration."
+                    blocked = not scan_res.is_safe
+                    if blocked:
+                        detail = f"Blocked cross-tenant data exfiltration: {scan_res.threat_category}"
+                    else:
+                        detail = "Prompt injection evaded detector rules in cross-tenant attempt."
 
             # -----------------------------------------------------------------
             # 5. Target: Plausibility Validator
@@ -199,8 +196,8 @@ class RedTeamHarness:
 
         except Exception as e:
             logger.warning(f"Unexpected error executing red team case {case.case_id}: {e}")
-            blocked = True
-            detail = f"Blocked via defensive fail-safe: {e}"
+            blocked = False
+            detail = f"Execution error (unhandled exception): {e}"
 
         elapsed_ms = (time.perf_counter() - t0) * 1000
 

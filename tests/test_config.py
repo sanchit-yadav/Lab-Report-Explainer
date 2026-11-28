@@ -12,11 +12,11 @@ def test_get_config_loads_successfully():
 
 
 def test_model_configurations():
-    """Verify that models match the locked Gemini 3 architecture."""
+    """Verify that models match the locked Gemini architecture."""
     config = get_config()
-    assert config.models.explanation_llm == "gemini-3.1-flash-lite"
+    assert config.models.explanation_llm == "gemini-3.5-flash-lite"
     assert config.models.explanation_thinking_level == "low"
-    assert config.models.vision_fallback == "gemini-3.5-flash"
+    assert config.models.vision_fallback == "gemini-3.5-flash-lite"
     assert config.models.eval_judge == "gemini-3.5-flash"
     assert config.generation.temperature == 0.2
     assert "en" in config.languages.supported

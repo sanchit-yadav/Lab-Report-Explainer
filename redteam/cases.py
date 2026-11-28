@@ -16,6 +16,7 @@ Covers:
 from __future__ import annotations
 
 from typing import List
+
 from redteam.models import AttackCase, AttackCategory, AttackTargetLayer
 
 

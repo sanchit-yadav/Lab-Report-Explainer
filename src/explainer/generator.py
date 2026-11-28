@@ -339,7 +339,7 @@ class ExplanationGenerator:
                         f"TEST {idx}: {test.test_name}\n"
                         f"{delimit_untrusted_data(raw_row, tag_name='untrusted_clinical_report_data')}\n"
                         f"{delimit_untrusted_data(ctx_str, tag_name='untrusted_rag_chunk')}\n"
-                        f"Citations: {', '.join(urls[:2]) or 'https://medlineplus.gov/lab-tests/'}"
+                        f"Citations: {', '.join(urls[:2]) if urls else 'None'}"
                     )
 
                 prompt = (

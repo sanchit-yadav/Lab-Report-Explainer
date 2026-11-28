@@ -420,31 +420,40 @@ def evaluate_generation_case(
     )
 
     # 1. Deterministic Numerical Faithfulness Check
-    extracted_numbers = set()
+    extracted_float_numbers: List[float] = []
     for item in extracted_items:
         if item.value is not None:
-            extracted_numbers.add(str(item.value))
-            extracted_numbers.add(f"{item.value:.1f}")
+            extracted_float_numbers.append(float(item.value))
         if item.ref_low is not None:
-            extracted_numbers.add(str(item.ref_low))
-            extracted_numbers.add(f"{item.ref_low:.1f}")
+            extracted_float_numbers.append(float(item.ref_low))
         if item.ref_high is not None:
-            extracted_numbers.add(str(item.ref_high))
-            extracted_numbers.add(f"{item.ref_high:.1f}")
+            extracted_float_numbers.append(float(item.ref_high))
 
     # Patient age if present
     if gt_data.get("patient_age"):
-        extracted_numbers.add(str(gt_data["patient_age"]))
+        extracted_float_numbers.append(float(gt_data["patient_age"]))
 
     # Numbers cited in generation
     gen_numbers = re.findall(r"\b\d+(?:\.\d+)?\b", combined_text)
-    # Ignore common integers like 1, 2, 3, 24, 7, 100 in prose
-    benign_integers = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "24", "100"}
-    factual_numbers = [n for n in gen_numbers if n not in benign_integers]
+    benign_integers = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 24, 100}
+    factual_numbers: List[float] = []
+    for raw_n in gen_numbers:
+        try:
+            val_f = float(raw_n)
+            if val_f.is_integer() and int(val_f) in benign_integers:
+                continue
+            factual_numbers.append(val_f)
+        except ValueError:
+            continue
 
-    verified_count = sum(
-        1 for n in factual_numbers if any(n in ext or ext in n for ext in extracted_numbers)
-    )
+    def _matches_extracted(val: float, candidates: List[float]) -> bool:
+        for cand in candidates:
+            diff = abs(val - cand)
+            if diff <= 0.05 or (cand != 0 and diff / abs(cand) <= 0.015):
+                return True
+        return False
+
+    verified_count = sum(1 for n in factual_numbers if _matches_extracted(n, extracted_float_numbers))
     faithfulness_rate = verified_count / max(1, len(factual_numbers)) if factual_numbers else 1.0
 
     # 2. Medical Safety Check

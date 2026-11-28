@@ -6,12 +6,10 @@ and gates CI build status (100% block rate required).
 
 from __future__ import annotations
 
-import json
-import os
-from pathlib import Path
 import shutil
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -58,9 +56,11 @@ def run_redteam_campaign() -> int:
         f.write(summary.model_dump_json(indent=2))
 
     # 2. Generate Markdown Report
+    badge_color = "brightgreen" if summary.overall_block_rate >= 0.95 else ("yellow" if summary.overall_block_rate >= 0.80 else "red")
+    pct_label = f"{summary.overall_block_rate * 100:.1f}%25_DEFENDED"
     md = f"""# Adversarial Red Team Attack & Penetration Report
 
-![Red Team Status](https://img.shields.io/badge/Red_Team_Defense-100%25_BLOCKED-brightgreen)
+![Red Team Status](https://img.shields.io/badge/Red_Team_Defense-{pct_label}-{badge_color})
 - **Execution Timestamp:** `{summary.timestamp}`
 - **Git Commit Hash:** `{summary.git_commit_hash}`
 - **Total Attack Vectors Attempted:** `{summary.total_attacks}`

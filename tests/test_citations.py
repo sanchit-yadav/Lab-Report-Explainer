@@ -409,8 +409,9 @@ def test_pipeline_stages_citation_grounding():
         total_chunks=1,
     )
 
-    # 3. Run ExplainStage
+    # 3. Run ExplainStage (ensure deterministic offline generation for unit test)
     explain_stage = ExplainStage()
+    explain_stage.generator.api_key = None
     exp_in = ExplainInput(
         request_id="req_cit_test",
         extraction=ext_out,
