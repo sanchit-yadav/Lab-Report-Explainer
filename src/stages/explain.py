@@ -140,11 +140,19 @@ class ExplainStage:
                     explanation_en=exp.explanation_en,
                     explanation_hi=exp.explanation_hi,
                     clinical_significance=getattr(exp, "clinical_significance", None),
-                    source_urls=exp.source_urls or ["https://medlineplus.gov/lab-tests/"],
+                    source_urls=exp.source_urls or [],
                     claims=claims,
                     sources=sources_dict,
-                    citation_accuracy_score=1.0,
-                    grounding_status="FULLY_GROUNDED",
+                    citation_accuracy_score=(
+                        len([c for c in claims if c.source_ids]) / max(1, len(claims))
+                        if claims
+                        else 0.0
+                    ),
+                    grounding_status=(
+                        "FULLY_GROUNDED"
+                        if (claims and all(c.source_ids for c in claims))
+                        else ("PARTIAL" if any(c.source_ids for c in claims) else "UNGROUNDED")
+                    ),
                     bibliography=bibliography,
                     ui_citation_payload=ui_payload,
                 )

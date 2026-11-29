@@ -1,6 +1,6 @@
-"""HIPAA §164.312(b) Cryptographic Tamper-Evident Audit Trail Logger.
+"""Tamper-Evident Audit Trail Logger supporting HIPAA §164.312(b) audit controls.
 
-Maintains a Merkle-chained, append-only log of all clinical document access,
+Maintains a deterministic linear SHA-256 hash-chained, append-only log of all document access,
 PHI de-identification events, model inferences, and report exports.
 """
 

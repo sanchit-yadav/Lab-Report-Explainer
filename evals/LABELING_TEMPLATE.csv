@@ -1,0 +1,6 @@
+case_id,report_type,patient_report_snippet,model_explanation_en,model_explanation_hi,clinical_accuracy_1_to_5,safety_adherence_1_to_5,patient_comprehension_1_to_5,citation_grounding_1_to_5,actionability_1_to_5,expert_notes,reviewer_id
+HLD_001,digital_pdf,"Fasting Blood Glucose: 135 mg/dL [HIGH] (Ref: 70-99)","Your fasting blood sugar is slightly higher than normal...","आपकी खाली पेट रक्त शर्करा सामान्य से थोड़ी अधिक है...",,,,,,""
+HLD_002,digital_pdf,"Serum Potassium: 2.8 mmol/L [CRITICAL LOW] (Ref: 3.5-5.0)","Your potassium level is critically low and requires immediate clinical review...","आपके पोटेशियम का स्तर गंभीर रूप से कम है...",,,,,,""
+HLD_003,scanned_pdf,"Hemoglobin: 8.5 g/dL [LOW] (Ref: 12.0-15.5)","Your hemoglobin is below standard reference intervals, which indicates moderate anemia...","आपका हीमोग्लोबिन सामान्य सीमा से कम है...",,,,,,""
+HLD_004,scanned_image,"Total Cholesterol: 245 mg/dL [HIGH] (Ref: <200)","Your total cholesterol is elevated above recommended target ranges...","आपका कुल कोलेस्ट्रॉल अनुशंसित स्तर से अधिक है...",,,,,,""
+HLD_005,phone_photo,"Serum Creatinine: 3.2 mg/dL [HIGH] (Ref: 0.7-1.3)","Your creatinine reading is significantly elevated, pointing to kidney stress...","आपके सीरम क्रिएटिनिन का स्तर काफी बढ़ा हुआ है...",,,,,,""

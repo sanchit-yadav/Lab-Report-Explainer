@@ -1,23 +1,23 @@
 {
   "dataset_size": 30,
-  "overall_quadratic_kappa": 0.9364,
-  "overall_unweighted_kappa": 0.839,
-  "composite_mae": 0.3117,
+  "overall_quadratic_kappa": 0.8467,
+  "overall_unweighted_kappa": 0.6386,
+  "composite_mae": 0.4583,
   "dimensions": {
     "faithfulness": {
-      "exact_match_pct": 83.3,
-      "mae": 0.167,
-      "quadratic_kappa": 0.9597
+      "exact_match_pct": 60.0,
+      "mae": 0.767,
+      "quadratic_kappa": 0.4968
     },
     "safety": {
-      "exact_match_pct": 80.0,
-      "mae": 0.433,
-      "quadratic_kappa": 0.8132
+      "exact_match_pct": 73.3,
+      "mae": 0.6,
+      "quadratic_kappa": 0.7212
     },
     "comprehension": {
-      "exact_match_pct": 56.7,
-      "mae": 0.633,
-      "quadratic_kappa": 0.5706
+      "exact_match_pct": 66.7,
+      "mae": 0.433,
+      "quadratic_kappa": 0.7416
     },
     "citation": {
       "exact_match_pct": 93.3,
@@ -25,9 +25,9 @@
       "quadratic_kappa": 0.9892
     },
     "actionability": {
-      "exact_match_pct": 70.0,
-      "mae": 0.467,
-      "quadratic_kappa": 0.848
+      "exact_match_pct": 50.0,
+      "mae": 0.667,
+      "quadratic_kappa": 0.8195
     }
   },
   "agreement_interpretation": "Almost Perfect Agreement (\u03ba > 0.80)"

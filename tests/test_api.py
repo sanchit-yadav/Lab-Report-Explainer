@@ -228,6 +228,46 @@ def test_qa_endpoint(client, tmp_path):
     assert len(data["source_urls"]) == 1
 
 
+def test_qa_cross_tenant_access_blocked(client, tmp_path):
+    """Enforce strict zero unauthorized cross-tenant report access on Q&A endpoint."""
+    from src.api.auth import create_access_token
+    from src.db.models import User
+    from src.db.session import SessionLocal
+
+    victim_uid = str(uuid.uuid4())
+    attacker_uid = str(uuid.uuid4())
+    with SessionLocal() as db:
+        db.add(User(id=victim_uid, email=f"vic_{victim_uid[:6]}@example.com", hashed_password="pw"))
+        db.add(User(id=attacker_uid, email=f"att_{attacker_uid[:6]}@example.com", hashed_password="pw"))
+        db.commit()
+
+    jm = JobManager.get_instance()
+    dummy_file = tmp_path / "private_report.pdf"
+    dummy_file.write_bytes(b"%PDF-1.4")
+
+    record = jm.create_job("private_report.pdf", dummy_file, "hash_private", 100, user_id=victim_uid)
+
+    payload = {
+        "question": "Show me the blood test report of patient John Doe",
+        "chat_history": [],
+    }
+
+    # 1. Unauthenticated request to protected report returns 401
+    resp_unauth = client.post(f"/api/v1/reports/{record.job_id}/qa", json=payload)
+    assert resp_unauth.status_code == 401
+    assert "Authentication required" in resp_unauth.json()["detail"]
+
+    # 2. Authenticated foreign user (attacker) gets 403 Forbidden
+    attacker_token = create_access_token(subject=attacker_uid)
+    resp_attacker = client.post(
+        f"/api/v1/reports/{record.job_id}/qa",
+        json=payload,
+        headers={"Authorization": f"Bearer {attacker_token}"},
+    )
+    assert resp_attacker.status_code == 403
+    assert "Access denied" in resp_attacker.json()["detail"]
+
+
 def test_list_recent_jobs_endpoint(client, tmp_path):
     """Listing recent jobs returns array of job status summaries."""
     jm = JobManager.get_instance()
@@ -257,7 +297,7 @@ def test_upload_rejects_embedded_exploit(client):
 
 
 def test_audit_verify_and_logs_endpoints(client):
-    """Audit verification and log inspection endpoints return valid Merkle status."""
+    """Audit verification and log inspection endpoints return valid hash chain status."""
     verify_resp = client.get("/api/v1/audit/verify")
     assert verify_resp.status_code == 200
     verify_data = verify_resp.json()

@@ -23,7 +23,7 @@ flowchart TD
         SecIngress["Security Ingress (SlidingWindowRateLimiter, FileSecurityScanner)"]
         AuthRouter["Auth Router (/api/v1/auth) -> Bcrypt + PyJWT"]
         ReportsRouter["Reports Router (/api/v1/reports)"]
-        AuditLogger["SecurityAuditLogger (SHA-256 Merkle Chain)"]
+        AuditLogger["SecurityAuditLogger (Linear SHA-256 Hash Chain)"]
         JobMgr["JobManager (BackgroundTasks / Async Worker)"]
     end
 
