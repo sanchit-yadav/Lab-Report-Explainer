@@ -38,3 +38,8 @@ scratch/
 
 # Local audit reports
 COMPLETE_FEATURE_AUDIT.md
+
+# Temporary timestamped evaluation and red team runs (canonical reports tracked in latest/)
+evals/results/20*
+redteam/results/20*
+
