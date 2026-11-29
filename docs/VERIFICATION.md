@@ -56,7 +56,7 @@ An exhaustive audit of the codebase, test suites, evaluation harnesses, and secu
      - Two distinct evaluation directories exist: `eval/` (older 6-component benchmark with `regression_gate.py`) and `evals/` (newer end-to-end golden dataset harness). They report different numbers and must be consolidated into a single authoritative evaluation source.
 5. **Cryptographic Audit Trail Claims (`src/security/audit.py`):**
    - *Status:* **MISLABELED SECURITY CLAIM**.
-   - *Evidence:* Code documentation and README claim an "HMAC tamper-evident audit trail" satisfying HIPAA §164.312(b). In `src/security/audit.py` (line 49), records are chained using unkeyed `hashlib.sha256()`, not HMAC (which requires a secret key). While SHA-256 Merkle chaining provides integrity verification against casual corruption, it is not an HMAC signature.
+   - *Evidence:* Code documentation and README claimed an "HMAC tamper-evident audit trail" or "Merkle tree". In `src/security/audit.py`, records are chained using unkeyed linear `hashlib.sha256(previous_hash + payload)`, forming a 1D linear hash chain (append-only ledger), not a binary Merkle tree or HMAC. Accurate technical description: "Linear SHA-256 Hash-Chained Tamper-Evident Audit Log".
 6. **Regulatory & Compliance Claims:**
    - *Status:* **INFLATED PROSE**.
    - *Evidence:* The repository asserts "HIPAA Safe Harbor certified" and "GDPR compliant". The system implements deterministic regex-based and heuristic PII scrubbing, not formal third-party regulatory certification.
@@ -72,7 +72,7 @@ An exhaustive audit of the codebase, test suites, evaluation harnesses, and secu
 | **100% Adversarial Red Team Defense** | `redteam/harness.py:112-116, 172, 202` | **WRONG** | Remove heuristic keyword shortcuts (`"victim_user"`, `"mg"`), fix exception fallback, test real defensive boundaries. Accept and publish truthful lower defense score. |
 | **Clinical LLM Judge ($\kappa = 0.9364$)** | `evals/calibrate_judge.py:518-605` | **WRONG** | Remove hardcoded phrases matching calibration cases. Implement genuine rubric scoring (using live LLM when available with honest prompt engineering, or clearly document rule-based baseline without fake Cohen's Kappa). |
 | **100% Citation Grounding** | `src/stages/explain.py:146`, `src/stages/output_guard.py:146, 172, 196` | **WRONG** | Remove hardcoded `1.0` defaults, remove root-URL fallback credit. Calculate strict citation precision and recall based on actual claim-to-source alignment. |
-| **HMAC Cryptographic Audit Trail** | `src/security/audit.py:48-49` | **MISLABELED** | Either upgrade to HMAC-SHA256 with server key management, or accurately describe it as "SHA-256 Merkle-Chained Tamper-Evident Audit Log". |
+| **HMAC Cryptographic Audit Trail** | `src/security/audit.py:48-49` | **MISLABELED** | Accurately describe as "Linear SHA-256 Hash-Chained Tamper-Evident Audit Log" (1D sequential ledger, not Merkle tree or keyed HMAC). |
 | **Model Configuration Consistency** | `config/app_config.yaml` vs `tests/test_config.py` | **WRONG** | Reconcile models: synchronize `explanation_llm`, `vision_fallback`, and `eval_judge` definitions across config, schema, docs, and unit tests. |
 | **Numerical Faithfulness Substring Match** | `evals/run_evals.py:445-447` | **WRONG** | Replace `n in ext or ext in n` with strict numerical parsing, analyte-specific association, and tolerance checks. |
 | **HIPAA Safe Harbor Certified** | `README.md`, `src/security/privacy.py` | **MISLABELED** | Rephrase to "Deterministic PII de-identification adhering to HIPAA Safe Harbor 18-identifier standards", removing false claims of legal certification. |
@@ -118,7 +118,7 @@ Upon user review and explicit approval of this baseline audit, the refactor will
 
 ### Phase 3: Honest Security & Cryptographic Clarifications
 1. **Audit Logging:**
-   - Update `src/security/audit.py` documentation and comments to accurately state: "SHA-256 Merkle-chained tamper-evident append-only audit trail".
+   - Update `src/security/audit.py` documentation and comments to accurately state: "Linear SHA-256 hash-chained tamper-evident append-only audit trail (not a binary Merkle tree)".
    - If HMAC is desired, implement optional keyed HMAC with a dedicated `AUDIT_HMAC_KEY` while retaining backward-compatible SHA-256 chaining.
 2. **Compliance Wording:**
    - Replace any claims of "HIPAA Certified" or "GDPR Certified" with precise technical descriptions: "Implements deterministic 18-element PHI scrubbing following HIPAA Safe Harbor guidelines (§164.514(b)(2))".

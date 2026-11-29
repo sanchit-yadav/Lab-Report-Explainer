@@ -494,7 +494,7 @@ export function LandingPage({ onNavigate }) {
                 <span className="text-teal-400 font-bold">•</span> Cryptographic Local Privacy
               </h4>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Patient records and extraction audit trails reside in your local SQLite database with SHA-256 Merkle hashes. Zero PHI is shared or sold.
+                Patient records and extraction audit trails reside in your local SQLite database with linear SHA-256 hash chains. Zero PHI is shared or sold.
               </p>
             </div>
           </div>

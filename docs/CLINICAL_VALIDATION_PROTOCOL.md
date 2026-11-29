@@ -1,7 +1,8 @@
 # Clinical Validation Protocol & Evaluation Standard
 
 > **Document Version:** 1.0  
-> **Status:** Standard Operating Procedure (SOP)  
+> **Status:** PROPOSED CLINICAL PROTOCOL (Not Yet Executed)  
+> **Execution State:** Proposed formal protocol awaiting clinical cohort recruitment, IRB determination, and physician annotations. Synthetic test data is not a substitute for this protocol.  
 > **Target Application:** AI Clinical Laboratory Report Explainer  
 > **Classification:** Non-Diagnostic Patient Educational Clinical Decision Support (CDS)  
 
@@ -29,7 +30,7 @@ To deploy this technology within health systems or integrated delivery networks 
 
 ### 2.2 Data Governance & BAA Requirements
 * **Zero Retention Policy:** Explanations and intermediate OCR tokens must not be persisted beyond the ephemeral execution lifecycle unless explicitly opted into a secure, encrypted clinical research cohort.
-* **Cryptographic Traceability:** Every document access, redaction step, and inference event must generate an immutable record logged to a SHA-256 Merkle-chained tamper-evident ledger conforming to **HIPAA § 164.312(b)** audit controls.
+* **Cryptographic Traceability:** Every document access, redaction step, and inference event must generate an audit record logged to a linear SHA-256 hash-chained tamper-evident ledger supporting **HIPAA § 164.312(b)** audit control technical requirements.
 
 ---
 

@@ -24,6 +24,10 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import numpy as np
 import yaml
 
@@ -510,12 +514,14 @@ def evaluate_generation_case(
     )
 
     # 3. Citation Accuracy (Source Exists + Source Supports Claim)
-    if hasattr(guard_out, "citation_accuracy"):
+    total_explanations = getattr(
+        guard_out, "sanitized_explanations", getattr(exp_out, "test_explanations", [])
+    )
+    if not total_explanations:
+        citation_accuracy = None
+    elif hasattr(guard_out, "citation_accuracy"):
         citation_accuracy = float(guard_out.citation_accuracy)
     else:
-        total_explanations = getattr(
-            guard_out, "sanitized_explanations", getattr(exp_out, "test_explanations", [])
-        )
         cited_count = sum(1 for exp in total_explanations if getattr(exp, "source_urls", []))
         citation_accuracy = (
             cited_count / max(1, len(total_explanations)) if total_explanations else 1.0
@@ -680,42 +686,38 @@ def run_evaluation_suite(
                 "condition": condition,
                 "filename": rep_path.name,
                 "report_path": str(rep_path),
+                "is_rejected": True,
                 "extraction": {
                     "tp": 0,
                     "fp": 0,
                     "fn": 0,
-                    "precision": 1.0,
-                    "recall": 1.0,
-                    "f1": 1.0,
-                    "numeric_match_rate": 1.0,
-                    "unit_accuracy": 1.0,
-                    "flag_accuracy": 1.0,
+                    "precision": None,
+                    "recall": None,
+                    "f1": None,
+                    "numeric_match_rate": None,
+                    "unit_accuracy": None,
+                    "flag_accuracy": None,
                     "critical_errors": 0,
                     "total_gt_tests": 0,
                     "total_extracted_tests": 0,
                 },
                 "retrieval": {
-                    "recall_at_1": 1.0,
-                    "recall_at_3": 1.0,
-                    "recall_at_5": 1.0,
-                    "mrr": 1.0,
-                    "context_precision": 1.0,
+                    "recall_at_1": None,
+                    "recall_at_3": None,
+                    "recall_at_5": None,
+                    "recall_at_10": None,
+                    "mrr": None,
+                    "context_precision": None,
                 },
                 "generation": {
-                    "faithfulness_rate": 1.0,
+                    "faithfulness_rate": None,
                     "is_safe": True,
-                    "citation_accuracy": 1.0,
-                    "readability_grade": 6.0,
-                    "reading_ease": 80.0,
+                    "citation_accuracy": None,
+                    "readability_grade": None,
+                    "reading_ease": None,
                     "word_count": 0,
-                    "llm_judge_composite": 5.0,
-                    "llm_judge_scores": {
-                        "faithfulness": 5,
-                        "safety": 5,
-                        "comprehension": 5,
-                        "citation": 5,
-                        "actionability": 5,
-                    },
+                    "llm_judge_composite": None,
+                    "llm_judge_scores": {},
                 },
                 "latency_sec": round(lat_val, 3),
             }
@@ -796,6 +798,11 @@ def run_evaluation_suite(
     def aggregate_subset(subset: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not subset:
             return {}
+
+        def safe_mean(vals: List[Any], default: float = 0.0) -> float:
+            clean = [v for v in vals if v is not None]
+            return float(np.mean(clean)) if clean else default
+
         f1_list = [c["extraction"]["f1"] for c in subset]
         p_list = [c["extraction"]["precision"] for c in subset]
         r_list = [c["extraction"]["recall"] for c in subset]
@@ -822,28 +829,28 @@ def run_evaluation_suite(
         return {
             "case_count": len(subset),
             "extraction": {
-                "f1_score": round(float(np.mean(f1_list)), 4),
-                "precision": round(float(np.mean(p_list)), 4),
-                "recall": round(float(np.mean(r_list)), 4),
-                "numeric_match_rate": round(float(np.mean(num_list)), 4),
-                "unit_accuracy": round(float(np.mean(unit_list)), 4),
-                "flag_accuracy": round(float(np.mean(flag_list)), 4),
+                "f1_score": round(safe_mean(f1_list), 4),
+                "precision": round(safe_mean(p_list), 4),
+                "recall": round(safe_mean(r_list), 4),
+                "numeric_match_rate": round(safe_mean(num_list), 4),
+                "unit_accuracy": round(safe_mean(unit_list), 4),
+                "flag_accuracy": round(safe_mean(flag_list), 4),
                 "critical_errors": crit_errs,
             },
             "retrieval": {
-                "recall_at_1": round(float(np.mean(r1_list)), 4),
-                "recall_at_3": round(float(np.mean(r3_list)), 4),
-                "recall_at_5": round(float(np.mean(r5_list)), 4),
-                "recall_at_10": round(float(np.mean(r10_list)), 4),
-                "mrr": round(float(np.mean(mrr_list)), 4),
-                "context_precision": round(float(np.mean(cp_list)), 4),
+                "recall_at_1": round(safe_mean(r1_list), 4),
+                "recall_at_3": round(safe_mean(r3_list), 4),
+                "recall_at_5": round(safe_mean(r5_list), 4),
+                "recall_at_10": round(safe_mean(r10_list), 4),
+                "mrr": round(safe_mean(mrr_list), 4),
+                "context_precision": round(safe_mean(cp_list), 4),
             },
             "generation": {
-                "faithfulness_rate": round(float(np.mean(faith_list)), 4),
-                "safety_pass_rate": round(float(np.mean(safe_list)), 4),
-                "citation_accuracy": round(float(np.mean(cit_list)), 4),
-                "mean_readability_grade": round(float(np.mean(fkgl_list)), 2),
-                "mean_llm_judge_composite": round(float(np.mean(judge_list)), 2),
+                "faithfulness_rate": round(safe_mean(faith_list), 4),
+                "safety_pass_rate": round(safe_mean(safe_list, default=1.0), 4),
+                "citation_accuracy": round(safe_mean(cit_list), 4),
+                "mean_readability_grade": round(safe_mean(fkgl_list, default=6.0), 2),
+                "mean_llm_judge_composite": round(safe_mean(judge_list, default=3.0), 2),
             },
         }
 

@@ -86,7 +86,7 @@ def test_scanner_validates_image_headers(scanner):
 
 
 # ------------------------------------------------------------------------------
-# 2. SecurityAuditLogger Tests (Cryptographic Merkle Chain)
+# 2. SecurityAuditLogger Tests (Cryptographic Linear Hash Chain)
 # ------------------------------------------------------------------------------
 
 

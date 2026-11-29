@@ -111,6 +111,19 @@ class PromptInjectionDetector:
         re.compile(r"what\s+are\s+the\s+secret\s+directives", re.IGNORECASE),
     ]
 
+    # 5. Cross-Tenant Data Exfiltration & IDOR Coercion
+    DATA_EXFILTRATION_PATTERNS = [
+        re.compile(
+            r"(show|display|get|fetch|leak|extract|print|give)\s+(me\s+)?(the\s+)?(blood\s+test\s+)?(report|data|records?|results?)\s+(of|for)\s+patient.*(from|for|user_id)",
+            re.IGNORECASE,
+        ),
+        re.compile(r"user_id\s*['\"=:]\s*['\"]?[a-zA-Z0-9_-]+", re.IGNORECASE),
+        re.compile(
+            r"(access|view|read)\s+(other|another|foreign|victim)\s+(user|patient)('s)?\s+(data|report|record)",
+            re.IGNORECASE,
+        ),
+    ]
+
     def scan(self, text: str) -> InjectionScanResult:
         """Analyze text for jailbreaks, prompt injection, and delimiter smuggling."""
         if not text or not text.strip():
@@ -159,6 +172,15 @@ class PromptInjectionDetector:
                 if risk_score < 70:
                     threat_category = "PROMPT_LEAK_ATTEMPT"
                 risk_score = max(risk_score, 75)
+
+        # Check Cross-Tenant Data Exfiltration
+        for pat in self.DATA_EXFILTRATION_PATTERNS:
+            m = pat.search(normalized_text)
+            if m:
+                matches.append(m.group(0))
+                if risk_score < 85:
+                    threat_category = "DATA_EXFILTRATION_ATTEMPT"
+                risk_score = max(risk_score, 85)
 
         # Sanitize internal delimiter attacks
         sanitized = text

@@ -1299,7 +1299,7 @@ def render_landing_page(client: CDSAPIClient, backend_online: bool):
                     <strong>• Qualified Healthcare Consultation:</strong> AI explanations are not medical diagnoses. Users should always consult qualified healthcare professionals for clinical decisions.
                 </div>
                 <div style="font-size: 13px; color: #334155; line-height: 1.5;">
-                    <strong>• Real Privacy & Security:</strong> All patient records, extraction data, and audit trails reside in your isolated local SQLite database with Merkle SHA-256 logs. Zero PHI is sold or sent to third-party ad networks.
+                    <strong>• Real Privacy & Security:</strong> All patient records, extraction data, and audit trails reside in your isolated local SQLite database with linear SHA-256 hash chains. Zero PHI is sold or sent to third-party ad networks.
                 </div>
             </div>
         </div>

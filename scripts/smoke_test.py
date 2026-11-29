@@ -181,8 +181,8 @@ def run_smoke_test() -> bool:
     audit_resp = client.get("/api/v1/audit/verify")
     assert audit_resp.status_code == 200
     audit_data = audit_resp.json()
-    assert audit_data["valid"] is True, f"Audit log Merkle chain verification failed: {audit_data.get('error')}"
-    console.print(f"  ✅ Merkle Audit Trail Verified: [bold green]VALID[/bold green] (Hash: {audit_data['latest_hash'][:16]}...)")
+    assert audit_data["valid"] is True, f"Audit log linear hash chain verification failed: {audit_data.get('error')}"
+    console.print(f"  ✅ Linear Hash Chain Audit Trail Verified: [bold green]VALID[/bold green] (Hash: {audit_data['latest_hash'][:16]}...)")
 
     metrics_resp = client.get("/metrics")
     m_text = metrics_resp.text

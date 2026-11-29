@@ -190,7 +190,7 @@ class OutputGuardStage:
             )
 
         overall_citation_accuracy = (
-            (total_verified_citations / total_claims_count) if total_claims_count > 0 else 0.0
+            (total_verified_citations / total_claims_count) if total_claims_count > 0 else 1.0
         )
 
         elapsed_ms = (time.perf_counter() - t0) * 1000

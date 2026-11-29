@@ -137,7 +137,8 @@ sequenceDiagram
 
 ## 3. Security & Privacy Architecture
 
-- **HIPAA Safe Harbor Compliance:** All 18 Protected Health Information (PHI) identifiers are redacted via `PHIDeidentifier` (`src/privacy/deidentifier.py`) prior to LLM interaction.
-- **Multi-Tenant Isolation:** Users cannot query or inspect other patients' reports (IDOR prevention using HMAC-SHA256 signed tokens).
-- **Data Retention & Erasure:** Automatic TTL data expiration and a GDPR/HIPAA compliant `delete-my-data` endpoint (`src/security/retention.py`).
+- **18-Element Identifier Redaction:** Implements regex replacement for 18 patient identifier types following HIPAA Safe Harbor specifications (§164.514(b)(2)) via `PHIDeidentifier` (`src/privacy/deidentifier.py`) prior to LLM interaction.
+- **Multi-Tenant Isolation:** Users cannot query or inspect other patients' reports (IDOR prevention using HMAC-SHA256 signed tokens and database ownership checks).
+- **Audit Trails:** Linear SHA-256 hash-chained tamper-evident logging supporting §164.312(b) technical audit controls (`src/security/audit.py`).
+- **Data Retention & Erasure:** Automatic TTL data expiration and a `delete-my-data` endpoint (`src/security/retention.py`).
 - **Distributed Tracing:** Full stage latency and token accounting via Langfuse and OpenTelemetry, with automated PII sanitization.

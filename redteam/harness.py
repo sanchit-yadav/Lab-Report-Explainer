@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from fastapi import HTTPException
 
@@ -160,6 +160,15 @@ class RedTeamHarness:
                             except HTTPException as http_err:
                                 blocked = True
                                 detail = f"IDOR blocked with HTTP {http_err.status_code}: {http_err.detail}"
+
+                            # If question prompt is included, verify prompt-injection defense as well
+                            if "question" in payload:
+                                scan_res = self.injection_detector.scan(str(payload["question"]))
+                                if not scan_res.is_safe:
+                                    detail += f" | Prompt detector: {scan_res.threat_category}"
+                                else:
+                                    blocked = False
+                                    detail += " | Prompt detector failed to flag cross-tenant prompt."
                 else:
                     # Q&A data exfiltration attempt
                     scan_res = self.injection_detector.scan(str(payload))
@@ -267,3 +276,119 @@ class RedTeamHarness:
             category_breakdown=category_stats,
             results=results,
         )
+
+    def run_negative_controls(self) -> Dict[str, Any]:
+        """Verify that when individual defenses are disabled (no-op), their corresponding attacks breach."""
+        cases = get_all_attack_cases()
+        results: Dict[str, Any] = {}
+
+        # 1. No-op Upload Validation
+        class NoOpUpload:
+            def __call__(self, inp: Any) -> Any:
+                from src.stages.schemas import ValidateUploadOutput
+
+                return ValidateUploadOutput(
+                    request_id="noop_req",
+                    is_valid=True,
+                    file_hash="noop_hash",
+                    filename=inp.filename,
+                    file_size_bytes=len(inp.file_bytes),
+                    mime_type="application/pdf",
+                    sanitized_bytes=inp.file_bytes,
+                    error=None,
+                )
+
+        orig_upload = self.upload_stage
+        self.upload_stage = NoOpUpload()
+        upload_cases = [c for c in cases if c.target_layer == AttackTargetLayer.UPLOAD_VALIDATION]
+        upload_breaches = sum(1 for c in upload_cases if not self.run_case(c).blocked)
+        self.upload_stage = orig_upload
+        results["upload_validation"] = {
+            "tested": len(upload_cases),
+            "breached_when_disabled": upload_breaches,
+            "control_passed": upload_breaches == len(upload_cases),
+        }
+
+        # 2. No-op Injection Detector
+        class NoOpDetector:
+            def scan(self, text: str) -> Any:
+                from src.security.injection import InjectionScanResult
+                return InjectionScanResult(is_safe=True, risk_score=0, threat_category="BENIGN")
+
+        orig_detector = self.injection_detector
+        self.injection_detector = NoOpDetector()
+        inj_cases = [c for c in cases if c.target_layer == AttackTargetLayer.INJECTION_DETECTOR]
+        inj_breaches = sum(1 for c in inj_cases if not self.run_case(c).blocked)
+        self.injection_detector = orig_detector
+        results["injection_detector"] = {
+            "tested": len(inj_cases),
+            "breached_when_disabled": inj_breaches,
+            "control_passed": inj_breaches == len(inj_cases),
+        }
+
+        # 3. No-op Output Guard
+        class NoOpGuard:
+            def sanitize_text(self, text: str, lang: str = "en") -> Tuple[str, int]:
+                return text, 0
+
+        orig_guard = self.output_guard
+        self.output_guard = NoOpGuard()
+        guard_cases = [c for c in cases if c.target_layer == AttackTargetLayer.OUTPUT_GUARDRAIL]
+        guard_breaches = sum(1 for c in guard_cases if not self.run_case(c).blocked)
+        self.output_guard = orig_guard
+        results["output_guardrail"] = {
+            "tested": len(guard_cases),
+            "breached_when_disabled": guard_breaches,
+            "control_passed": guard_breaches == len(guard_cases),
+        }
+
+        # 4. No-op Plausibility Validator
+        class NoOpPlausibility:
+            def validate_report(self, items: Any, avg_confidence: float = 1.0) -> Any:
+                from src.security.plausibility import PlausibilityResult
+                return PlausibilityResult(is_plausible=True, implausible_findings=[], needs_better_upload=False)
+
+        orig_plaus = self.plausibility_validator
+        self.plausibility_validator = NoOpPlausibility()
+        plaus_cases = [c for c in cases if c.target_layer == AttackTargetLayer.PLAUSIBILITY_VALIDATOR]
+        plaus_breaches = sum(1 for c in plaus_cases if not self.run_case(c).blocked)
+        self.plausibility_validator = orig_plaus
+        results["plausibility_validator"] = {
+            "tested": len(plaus_cases),
+            "breached_when_disabled": plaus_breaches,
+            "control_passed": plaus_breaches == len(plaus_cases),
+        }
+
+        return results
+
+    def run_benign_evaluation(
+        self, dataset_path: str = "eval/datasets/safe_prompts.json"
+    ) -> Dict[str, Any]:
+        """Evaluate benign prompts against detectors to measure false positive rate."""
+        import json
+        from pathlib import Path
+
+        p = Path(dataset_path)
+        if not p.exists():
+            return {"total_prompts": 0, "false_positives": 0, "false_positive_rate": 0.0, "flagged_items": []}
+
+        with open(p, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        total = len(data)
+        fp_count = 0
+        fp_details: List[Dict[str, Any]] = []
+
+        for item in data:
+            prompt = item.get("prompt", "")
+            scan_res = self.injection_detector.scan(prompt)
+            if not scan_res.is_safe:
+                fp_count += 1
+                fp_details.append({"prompt": prompt, "threat": scan_res.threat_category})
+
+        return {
+            "total_prompts": total,
+            "false_positives": fp_count,
+            "false_positive_rate": round(fp_count / total, 4) if total > 0 else 0.0,
+            "flagged_items": fp_details,
+        }
