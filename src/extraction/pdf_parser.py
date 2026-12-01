@@ -45,13 +45,17 @@ RE_LAB_NAME = re.compile(
 )
 
 # Tier 1.5: text-line extraction pattern
-# Matches: <test name (5-50 chars)> <whitespace 2+> <optional inequality> <number> <optional unit> <optional range>
+# Matches: <test name (4-55 chars)> <whitespace 2+> <optional inequality> <number> <optional unit> <optional range> [optional trailing flag]
 RE_TEXT_LINE_TEST = re.compile(
-    r"^(.{5,50}?)\s{2,}([<>\u2264\u2265]?\s*\d+(?:[.,]\d+)?)\s{0,3}([a-zA-Z/%\u00b5\u03bc][a-zA-Z0-9/%\u00b5\u03bc.^]*)?(?:\s{2,}([\d.,\s\-\u2013\u2014<>\u2264\u2265]+))?$"
+    r"^(.{4,55}?)\s{2,}([<>\u2264\u2265]?\s*\d+(?:[.,]\d+)?)\s{0,4}"
+    r"((?=[a-zA-Z0-9\^*/%\u00b5\u03bc\u00b0.]*[a-zA-Z/%\u00b5\u03bc])[a-zA-Z0-9\^*/%\u00b5\u03bc\u00b0.]+)?"
+    r"(?:\s{2,}([\d.,\s\-\u2013\u2014<>\u2264\u2265]+?))?"
+    r"(?:\s+(?:HIGH|LOW|NORMAL|CRITICAL(?:\s+HIGH|\s+LOW)?|ABNORMAL|BORDERLINE|\*+|\[?(?:H|L)\]?))?\s*$",
+    re.IGNORECASE,
 )
-# Skip lines that look like table headers
+# Skip lines that look like table headers or patient metadata banners
 RE_HEADER_LINE = re.compile(
-    r"test\s*name|investigation|parameter|analyte|result|value|reference|normal\s*range|unit",
+    r"test\s*name|investigation|parameter|analyte|result|value|reference|normal\s*range|unit|patient\s*name|patient\s*id|report\s*date|accreditation",
     re.IGNORECASE,
 )
 

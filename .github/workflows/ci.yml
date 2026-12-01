@@ -30,7 +30,7 @@ jobs:
           pip install ruff
 
       - name: Run Ruff Lint Checks
-        run: ruff check src/ tests/ evals/ redteam/
+        run: ruff check src/ tests/ eval/ evals/ redteam/
 
   test-suite:
     name: Automated Test Suite & Security Gate

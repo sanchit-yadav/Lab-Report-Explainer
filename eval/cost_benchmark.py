@@ -66,7 +66,6 @@ def run_cost_benchmark() -> Dict[str, Any]:
         })
 
     total_reports = len(pdf_files)
-    avg_latency = sum(latencies_sec) / total_reports if total_reports > 0 else 0.0
     sorted_lat = sorted(latencies_sec)
     p50_latency = sorted_lat[int(total_reports * 0.50)] if total_reports > 0 else 0.0
     p95_latency = sorted_lat[min(int(total_reports * 0.95), total_reports - 1)] if total_reports > 0 else 0.0

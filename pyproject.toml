@@ -12,6 +12,7 @@ dependencies = [
     "python-dotenv==1.2.4",
     "pdfplumber==0.11.10",
     "pypdfium2==5.15.2",
+    "pytesseract==0.3.13",
     "opencv-python-headless==5.0.0.93",
     "camelot-py==2.0.0",
     "google-genai==3.1.0",
@@ -60,6 +61,7 @@ combine-as-imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 python_files = ["test_*.py"]
 filterwarnings = [
     "ignore::DeprecationWarning",

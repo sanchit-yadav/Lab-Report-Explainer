@@ -165,28 +165,60 @@ class OCRParseStage:
                     try:
                         import pytesseract
 
-                        data = pytesseract.image_to_data(clean_img, output_type=pytesseract.Output.DICT)
+                        data = pytesseract.image_to_data(
+                            clean_img, output_type=pytesseract.Output.DICT
+                        )
                         words = data.get("text", [])
                         confs = [float(c) for c in data.get("conf", []) if float(c) > 0]
                         if confs:
                             avg_confidence = (sum(confs) / len(confs)) / 100.0
 
-                        line_dict = {}
+                        # Cluster words into spatial horizontal rows so multi-block table columns align
+                        tokens = []
+                        heights = []
                         for i, w in enumerate(words):
                             w_clean = w.strip()
                             if not w_clean:
                                 continue
-                            line_n = data["line_num"][i]
-                            line_dict.setdefault(line_n, []).append(w_clean)
+                            top = int(data["top"][i])
+                            left = int(data["left"][i])
+                            height = max(1, int(data["height"][i]))
+                            width = max(1, int(data["width"][i]))
+                            y_mid = top + height / 2.0
+                            tokens.append((y_mid, left, left + width, height, w_clean))
+                            heights.append(height)
 
-                        for l_idx, (num, w_list) in enumerate(sorted(line_dict.items()), start=1):
-                            l_text = " ".join(w_list)
-                            page_text_lines.append(l_text)
-                            ocr_lines.append(
-                                OCRLine(
-                                    line_num=l_idx, text=l_text, confidence=round(avg_confidence, 2)
+                        if tokens:
+                            heights_sorted = sorted(heights)
+                            median_h = heights_sorted[len(heights_sorted) // 2]
+                            row_tol = max(12.0, median_h * 0.65)
+                            col_gap = max(12.0, median_h * 0.75)
+
+                            tokens.sort(key=lambda t: t[0])
+                            row_clusters: List[List[tuple]] = []
+                            for tok in tokens:
+                                if not row_clusters or abs(tok[0] - row_clusters[-1][0][0]) > row_tol:
+                                    row_clusters.append([tok])
+                                else:
+                                    row_clusters[-1].append(tok)
+
+                            for l_idx, row in enumerate(row_clusters, start=1):
+                                row.sort(key=lambda t: t[1])
+                                parts = [row[0][4]]
+                                prev_right = row[0][2]
+                                for _, left, right, _, w_text in row[1:]:
+                                    sep = "  " if (left - prev_right) > col_gap else " "
+                                    parts.append(sep + w_text)
+                                    prev_right = max(prev_right, right)
+                                l_text = "".join(parts)
+                                page_text_lines.append(l_text)
+                                ocr_lines.append(
+                                    OCRLine(
+                                        line_num=l_idx,
+                                        text=l_text,
+                                        confidence=round(avg_confidence, 2),
+                                    )
                                 )
-                            )
                     except Exception:
                         pass
 

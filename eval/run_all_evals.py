@@ -13,7 +13,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
 
 from eval.cost_benchmark import run_cost_benchmark
 from eval.extraction_eval import run_evaluation as run_extraction_eval

@@ -8,10 +8,10 @@ and deployments if regressions are detected.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import sys
 import time
-from typing import Any, Dict, List, NamedTuple
+from pathlib import Path
+from typing import List, NamedTuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:

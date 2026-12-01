@@ -102,3 +102,93 @@ def test_scanned_extraction_schema_validation_and_deterministic_flags():
     glu = tests_by_name[glu_key]
     assert glu.value == 105.0
     assert glu.flag == FlagStatus.HIGH
+
+
+def test_scanned_tesseract_spatial_row_extraction_offline(monkeypatch):
+    """Verify Tesseract spatial row clustering and regex fallback extract tabular rows offline."""
+    import sys
+    import types
+
+    pdf_path = FIXTURES_DIR / "scanned_clean.pdf"
+    file_bytes = pdf_path.read_bytes()
+
+    # Simulated multi-block Tesseract image_to_data output for scanned_clean.pdf
+    mock_rows = [
+        # y=280: header
+        (280, 80, 20, "INVESTIGATION", 95),
+        (280, 550, 20, "RESULT", 95),
+        (280, 720, 20, "UNIT", 95),
+        (280, 870, 20, "REFERENCE RANGE", 95),
+        # y=330: Hemoglobin
+        (330, 80, 20, "Hemoglobin", 96),
+        (330, 550, 20, "14.2", 95),
+        (330, 720, 20, "g/dL", 94),
+        (330, 870, 20, "13.0", 95),
+        (330, 915, 20, "-", 95),
+        (330, 935, 20, "17.0", 95),
+        # y=375: WBC
+        (375, 80, 20, "White", 96),
+        (375, 135, 20, "Blood", 96),
+        (375, 195, 20, "Cell", 96),
+        (375, 235, 20, "Count", 96),
+        (375, 550, 20, "11.5", 95),
+        (375, 720, 20, "10^3/uL", 93),
+        (375, 870, 20, "4.0", 95),
+        (375, 905, 20, "-", 95),
+        (375, 925, 20, "10.0", 95),
+        (375, 1100, 20, "HIGH", 96),
+        # y=420: Platelets
+        (420, 80, 20, "Platelets", 95),
+        (420, 550, 20, "130.0", 94),
+        (420, 720, 20, "10^3/uL", 92),
+        (420, 870, 20, "150.0", 94),
+        (420, 925, 20, "-", 94),
+        (420, 945, 20, "450.0", 94),
+        (420, 1100, 20, "LOW", 95),
+        # y=465: Fasting Blood Glucose
+        (465, 80, 20, "Fasting", 96),
+        (465, 155, 20, "Blood", 96),
+        (465, 220, 20, "Glucose", 96),
+        (465, 550, 20, "105.0", 95),
+        (465, 720, 20, "mg/dL", 94),
+        (465, 870, 20, "70.0", 95),
+        (465, 915, 20, "-", 95),
+        (465, 935, 20, "99.0", 95),
+        (465, 1100, 20, "HIGH", 96),
+    ]
+    fake_data = {
+        "top": [r[0] for r in mock_rows],
+        "left": [r[1] for r in mock_rows],
+        "height": [r[2] for r in mock_rows],
+        "width": [len(r[3]) * 10 for r in mock_rows],
+        "text": [r[3] for r in mock_rows],
+        "conf": [r[4] for r in mock_rows],
+    }
+
+    fake_pytesseract = types.ModuleType("pytesseract")
+    fake_pytesseract.Output = types.SimpleNamespace(DICT="dict")
+    fake_pytesseract.image_to_data = lambda img, output_type=None: fake_data
+
+    monkeypatch.setitem(sys.modules, "pytesseract", fake_pytesseract)
+    monkeypatch.setattr("shutil.which", lambda cmd: "/usr/bin/tesseract" if cmd == "tesseract" else None)
+
+    stage_ocr = OCRParseStage()
+    stage_extract = ExtractValuesStage()
+    monkeypatch.setattr(
+        stage_extract.router.tier3,
+        "extract",
+        lambda _b: (_ for _ in ()).throw(ValueError("Offline mode")),
+    )
+
+    parsed = stage_ocr.parse(OCRParseInput(file_bytes=file_bytes, filename="scanned_clean.pdf"))
+    assert parsed.confidence >= 0.90
+    assert "Hemoglobin  14.2  g/dL" in parsed.full_text
+
+    ext_out = stage_extract.extract(ExtractValuesInput(parsed_doc=parsed, raw_bytes=file_bytes))
+    assert len(ext_out.items) == 4
+    by_name = {i.test_name.lower(): i for i in ext_out.items}
+    assert by_name["hemoglobin"].flag == FlagStatus.NORMAL
+    assert by_name["white blood cell count"].flag == FlagStatus.HIGH
+    assert by_name["white blood cell count"].unit == "x10³/µL"
+    assert by_name["platelets"].flag == FlagStatus.LOW
+    assert by_name["fasting blood glucose"].flag == FlagStatus.HIGH
