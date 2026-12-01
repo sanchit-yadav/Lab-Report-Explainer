@@ -61,6 +61,22 @@ jobs:
           uv pip install --no-cache torch --index https://download.pytorch.org/whl/cpu
           uv pip install --no-cache -r pyproject.toml
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Build Frontend SPA
+        run: |
+          cd frontend
+          pnpm install --frozen-lockfile
+          pnpm build
+
       - name: Execute Full Test Suite
         run: |
           source .venv/bin/activate
